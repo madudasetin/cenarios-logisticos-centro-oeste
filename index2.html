@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Análise de Cenários Logísticos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            height: 40vh;
+            width: 100%;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #09f;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 p-4 sm:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto">
+
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900">Dashboard de Análise de Cenários Logísticos</h1>
+            <p class="text-lg text-gray-600 mt-1">Comparativo de performance econômica e ambiental dos projetos de infraestrutura.</p>
+        </header>
+
+        <!-- KPI Cards for the Best Scenario: "Plano Total" -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Melhor Cenário (Menor Custo)</h3>
+                <p id="best-scenario-name" class="text-xl font-semibold text-gray-900 mt-1">Plano Total</p>
+                <p id="best-scenario-cost" class="text-2xl font-bold text-emerald-600 mt-2">R$ 23,54 bi</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Maior Economia Anual</h3>
+                <p id="best-scenario-saving" class="text-xl font-semibold text-gray-900 mt-1">vs. Cenário Inação</p>
+                <p id="best-scenario-saving-value" class="text-2xl font-bold text-emerald-600 mt-2">R$ 36,04 bi</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Menor Emissão de CO₂</h3>
+                <p id="best-scenario-emission" class="text-xl font-semibold text-gray-900 mt-1">OPEX Anual</p>
+                <p id="best-scenario-emission-value" class="text-2xl font-bold text-emerald-600 mt-2">2,95 M ton</p>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h3 class="text-sm font-medium text-gray-500">Payback do Plano Total</h3>
+                 <p id="best-scenario-payback" class="text-xl font-semibold text-gray-900 mt-1">Retorno do Investimento</p>
+                <p id="best-scenario-payback-value" class="text-2xl font-bold text-emerald-600 mt-2">1,91 Anos</p>
+            </div>
+        </div>
+
+        <!-- Main Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Cost Analysis Chart -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h2 class="text-xl font-semibold mb-4">Análise de Custo OPEX Anual (R$ bi)</h2>
+                <div class="chart-container">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Modal Split Chart -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                 <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold">Divisão da Matriz Modal (TKU)</h2>
+                    <select id="scenarioSelector" class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                        <!-- Options will be populated by JS -->
+                    </select>
+                </div>
+                <div class="chart-container" style="height:35vh; margin-top:2rem;">
+                    <canvas id="modalSplitChart"></canvas>
+                </div>
+            </div>
+
+             <!-- Investment vs Economy Chart -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h2 class="text-xl font-semibold mb-4">Investimento (CAPEX) vs. Economia Anual (R$ bi)</h2>
+                <div class="chart-container">
+                    <canvas id="investmentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Emission Analysis Chart -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                <h2 class="text-xl font-semibold mb-4">Emissão de CO₂ OPEX Anual (M ton)</h2>
+                <div class="chart-container">
+                    <canvas id="emissionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+            <h2 class="text-xl font-semibold mb-4">Tabela de Dados Completa</h2>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <!-- Table header will be populated by JS -->
+                        <tr id="table-header"></tr>
+                    </thead>
+                    <tbody id="table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Table body will be populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+    
+    <script>
+        const csvData = `Cenário,Factibilidade,Custo OPEX Anual (R$ bi),Economia (Bi R$),Custo Penalidade (R$ bi),Investimento CAPEX (R$ bi),Payback (Anos),Emissão OPEX Anual (M ton CO2e),% RODOVIÁRIO (TKU),% FERROVIÁRIO (TKU),% HIDROVIÁRIO (TKU)
+"1. Inação (Projeção +15%)",Congestionado,59.58,0,19.48,0,inf,5.42,0.3184,0.492,0.1896
+"2. Otimização BR-163 + Equilíbrio",Congestionado,50.52,9.06,10.01,0,0.00,5.5,0.3573,0.3947,0.2481
+"3. Apenas FICO + Equilíbrio",Congestionado,53.28,6.3,10.01,9,1.43,5.53,0.3439,0.4029,0.2532
+"4. Apenas Malha Oeste + Equilíbrio",Congestionado,49.62,9.96,10.01,15,1.51,5.21,0.2737,0.4885,0.2378
+"5. Apenas Ferrogrão + Equilíbrio",Congestionado,31.7,27.88,2.12,25,0.90,3.76,0.1421,0.5629,0.2949
+"6. Ferrogrão + Expansão Santos",Factível,29.57,30.01,0,45,1.50,3.76,0.1421,0.5629,0.2949
+"7. Plano Total (Todos os Projetos)",Factível,23.54,36.04,0,69,1.91,2.95,0.0497,0.6619,0.2884
+"8. Estresse Sul (100% Carga MT no Sul)",Congestionado,75.79,-16.21,49.47,0,inf,4.31,0.1925,0.8075,0
+"9. Estresse Norte (100% Carga MT no Norte)",Congestionado,91.1,-31.52,28.51,0,inf,7.23,0.5148,0,0.4852`;
+
+        // Parse CSV data into an array of objects
+        const lines = csvData.trim().split('\n');
+        const headers = lines[0].split(',');
+        
+        const data = lines.slice(1).map(line => {
+            // A simple regex to handle commas inside quoted strings
+            const values = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g).map(v => v.replace(/"/g, ''));
+            const obj = {};
+            headers.forEach((header, i) => { // Exclude the new header
+                const key = header.trim();
+                let value = values[i] ? values[i].trim() : '';
+                
+                // Convert numeric values from string to number
+                if (!isNaN(value) && value !== '' && key !== 'Cenário') {
+                    value = parseFloat(value);
+                } else if (value === 'inf') {
+                    value = Infinity;
+                }
+                obj[key] = value;
+            });
+            // Clean up scenario name
+            obj['Cenário'] = obj['Cenário'].replace(/^\d+\.\s*/, '');
+            return obj;
+        });
+
+        // Helper function for formatting numbers
+        const formatNumber = (num, decimals = 2) => {
+            if (typeof num !== 'number' || !isFinite(num)) return num;
+            return num.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        };
+        
+
+        // --- Populate KPI Cards ---
+        const planoTotal = data.find(d => d['Cenário'].includes('Plano Total'));
+        if (planoTotal) {
+            document.getElementById('best-scenario-cost').textContent = `R$ ${formatNumber(planoTotal['Custo OPEX Anual (R$ bi)'])} bi`;
+            document.getElementById('best-scenario-saving-value').textContent = `R$ ${formatNumber(planoTotal['Economia (Bi R$)'])} bi`;
+            document.getElementById('best-scenario-emission-value').textContent = `${formatNumber(planoTotal['Emissão OPEX Anual (M ton CO2e)'])} M ton`;
+            document.getElementById('best-scenario-payback-value').textContent = `${formatNumber(planoTotal['Payback (Anos)'])} Anos`;
+        }
+        
+        // --- Chart Configurations ---
+        const scenarioLabels = data.map(d => d['Cenário']);
+        
+        // 1. Cost Chart (Stacked Bar)
+        const costCtx = document.getElementById('costChart').getContext('2d');
+        const costData = {
+            labels: scenarioLabels,
+            datasets: [
+                {
+                    label: 'Custo Penalidade (R$ bi)',
+                    data: data.map(d => d['Custo Penalidade (R$ bi)']),
+                    backgroundColor: 'rgba(239, 68, 68, 0.7)', // Red
+                    borderColor: 'rgba(239, 68, 68, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Custo Operacional Base (R$ bi)',
+                    data: data.map(d => d['Custo OPEX Anual (R$ bi)'] - d['Custo Penalidade (R$ bi)']),
+                    backgroundColor: 'rgba(59, 130, 246, 0.7)', // Blue
+                    borderColor: 'rgba(59, 130, 246, 1)',
+                    borderWidth: 1
+                }
+            ]
+        };
+        new Chart(costCtx, {
+            type: 'bar',
+            data: costData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Valor (R$ bilhões)' } }
+                },
+                plugins: {
+                    tooltip: { mode: 'index' }
+                }
+            }
+        });
+
+        // 2. Modal Split Chart (Doughnut)
+        const modalSplitCtx = document.getElementById('modalSplitChart').getContext('2d');
+        let modalSplitChart;
+        const selector = document.getElementById('scenarioSelector');
+        
+        data.forEach((d, index) => {
+            const option = document.createElement('option');
+            option.value = index;
+            option.textContent = d['Cenário'];
+            if (d['Cenário'].includes('Plano Total')) {
+                option.selected = true;
+            }
+            selector.appendChild(option);
+        });
+
+        const updateModalChart = (scenarioIndex) => {
+            const scenario = data[scenarioIndex];
+            const modalData = {
+                labels: ['Rodoviário', 'Ferroviário', 'Hidroviário'],
+                datasets: [{
+                    data: [
+                        scenario['% RODOVIÁRIO (TKU)'] * 100,
+                        scenario['% FERROVIÁRIO (TKU)'] * 100,
+                        scenario['% HIDROVIÁRIO (TKU)'] * 100
+                    ],
+                    backgroundColor: ['rgba(251, 146, 60, 0.8)', 'rgba(96, 165, 250, 0.8)', 'rgba(74, 222, 128, 0.8)'],
+                    borderColor: ['#fff'],
+                    borderWidth: 2
+                }]
+            };
+            if (modalSplitChart) modalSplitChart.destroy();
+            modalSplitChart = new Chart(modalSplitCtx, {
+                type: 'doughnut',
+                data: modalData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { label: (context) => `${context.label}: ${context.raw.toFixed(2)}%` } }
+                    }
+                }
+            });
+        };
+        
+        selector.addEventListener('change', (e) => updateModalChart(e.target.value));
+        updateModalChart(selector.value);
+
+        // 3. Investment vs Economy Chart (Bar)
+        const investmentCtx = document.getElementById('investmentChart').getContext('2d');
+        const investmentData = data.filter(d => d['Investimento CAPEX (R$ bi)'] > 0);
+        new Chart(investmentCtx, {
+            type: 'bar',
+            data: {
+                labels: investmentData.map(d => d['Cenário']),
+                datasets: [
+                    {
+                        label: 'Investimento CAPEX (R$ bi)',
+                        data: investmentData.map(d => d['Investimento CAPEX (R$ bi)']),
+                        backgroundColor: 'rgba(168, 85, 247, 0.7)', // Purple
+                        borderColor: 'rgba(168, 85, 247, 1)',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Economia Anual (R$ bi)',
+                        data: investmentData.map(d => d['Economia (Bi R$)']),
+                        backgroundColor: 'rgba(34, 197, 94, 0.7)', // Green
+                        borderColor: 'rgba(34, 197, 94, 1)',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, title: { display: true, text: 'Valor (R$ bilhões)' } } }
+            }
+        });
+
+        // 4. Emission Chart (Bar)
+        const emissionCtx = document.getElementById('emissionChart').getContext('2d');
+        new Chart(emissionCtx, {
+            type: 'bar',
+            data: {
+                labels: scenarioLabels,
+                datasets: [{
+                    label: 'Emissão OPEX Anual (M ton CO2e)',
+                    data: data.map(d => d['Emissão OPEX Anual (M ton CO2e)']),
+                    backgroundColor: 'rgba(244, 114, 182, 0.7)', // Pink
+                    borderColor: 'rgba(244, 114, 182, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, title: { display: true, text: 'Emissões (Milhões de Toneladas de CO₂)' } } }
+            }
+        });
+
+        // --- Populate Data Table ---
+        const tableHeader = document.getElementById('table-header');
+        const tableBody = document.getElementById('table-body');
+        
+        // Create header row
+        headers.forEach(header => {
+            const th = document.createElement('th');
+            th.className = 'px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider';
+            th.textContent = header.replace('(TKU)','').replace('(Bi R$)','(R$ bi)');
+            tableHeader.appendChild(th);
+        });
+
+        // Create data rows
+        data.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            headers.forEach(header => {
+                const td = document.createElement('td');
+                td.className = 'px-4 py-4 whitespace-nowrap text-sm text-gray-700';
+                
+                let value = row[header];
+                if (header.includes('%')) {
+                        td.textContent = `${(value * 100).toFixed(2)}%`;
+                } else if (typeof value === 'number' && isFinite(value)) {
+                    td.textContent = formatNumber(value);
+                } else if (value === Infinity) {
+                    td.textContent = 'N/A';
+                }
+                else {
+                    td.textContent = value;
+                }
+                
+                if (row['Factibilidade'] === 'Factível' && header === 'Factibilidade') {
+                    td.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">${value}</span>`;
+                } else if (row['Factibilidade'] === 'Congestionado' && header === 'Factibilidade') {
+                        td.innerHTML = `<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">${value}</span>`;
+                }
+                tr.appendChild(td);
+            });
+            tableBody.appendChild(tr);
+        });
+
+    </script>
+</body>
+</html>
